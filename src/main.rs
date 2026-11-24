@@ -21,6 +21,11 @@ fn main() -> Result<(), swayipc::Error> {
             Action::Prev => manager.position_move_prev(new)?,
             Action::Position(position) => manager.position_move_to(position, new)?,
         },
+        Cli::MoveWorkspace { action, workspace } => match action {
+            Action::Next => manager.workspace_move_next(workspace)?,
+            Action::Prev => manager.workspace_move_prev(workspace)?,
+            Action::Position(position) => manager.workspace_move_to(workspace, position)?,
+        },
         Cli::FocusGroup { action } => match action {
             Action::Next => manager.group_focus_next()?,
             Action::Prev => manager.group_focus_prev()?,

@@ -71,6 +71,10 @@ bindsym Mod4+plus exec sworker focus --new next
 bindsym Mod4+minus exec sworker focus --new prev
 bindsym Mod4+Shift+plus exec sworker move --new next
 bindsym Mod4+Shift+minus exec sworker move --new prev
+
+# Move the focused workspace within its group
+bindsym Mod4+Ctrl+Shift+Left exec sworker move-workspace prev
+bindsym Mod4+Ctrl+Shift+Right exec sworker move-workspace next
 ```
 
 </details>
@@ -137,6 +141,14 @@ Both take `next`, `prev` or a number from `1-9`:
 
 A group is limited to the nine positions `x1` to `x9`.
 Once it is full, no further workspace is inserted and the one already at the target position is used instead.
+
+`sworker move-workspace` moves the focused workspace itself, with its windows and name, to another position of its group.
+The workspaces in between shift by one position to make room.
+It takes `next`, `prev` or a number from `1-9`:
+
+- `next` and `prev` wrap around, so moving the last workspace `next` makes it the first
+- a number higher than the current workspace count moves it to the end, no workspace is created
+- `--workspace <number>` moves that workspace instead of the focused one, e.g. for a bar's drag and drop
 
 ### Names are kept
 Only the leading number of a workspace name is rewritten, the rest is left untouched.

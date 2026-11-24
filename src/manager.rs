@@ -134,6 +134,27 @@ impl<'a> Manager<'a> {
         )
     }
 
+    /// Move the workspace numbered `workspace`, or the focused one, to the next position, wrapping to the first.
+    pub fn workspace_move_next(&mut self, workspace: Option<i32>) -> Result<(), Error> {
+        let positioner = self.positioner_at(workspace)?;
+
+        self.relocate(positioner.num(), positioner.wrapping_position_add(1))
+    }
+
+    /// Move the workspace numbered `workspace`, or the focused one, to the previous position, wrapping to the last.
+    pub fn workspace_move_prev(&mut self, workspace: Option<i32>) -> Result<(), Error> {
+        let positioner = self.positioner_at(workspace)?;
+
+        self.relocate(positioner.num(), positioner.wrapping_position_add(-1))
+    }
+
+    /// Move the workspace numbered `workspace`, or the focused one, to `position`, at most the group's last one.
+    pub fn workspace_move_to(&mut self, workspace: Option<i32>, position: i32) -> Result<(), Error> {
+        let positioner = self.positioner_at(workspace)?;
+
+        self.relocate(positioner.num(), positioner.saturating_position_to(position))
+    }
+
     pub fn group_focus_next(&mut self) -> Result<(), Error> {
         self.group_focus_to(self.positioner.wrapping_group(1))
     }
@@ -196,6 +217,32 @@ impl<'a> Manager<'a> {
         self.reorder()?;
 
         Ok(num)
+    }
+
+    /// Renumber the workspace at `from` to `to`, shifting the workspaces in between the other way.
+    ///
+    /// The group keeps its size and no workspace is created, so this also fits a full group.
+    fn relocate(&mut self, from: i32, to: i32) -> Result<(), Error> {
+        if from == to {
+            return Ok(());
+        }
+
+        self.numberer.relocate(from, to);
+        self.reorder()
+    }
+
+    /// The positioner at the workspace numbered `workspace`, or at the focused one.
+    fn positioner_at(&self, workspace: Option<i32>) -> Result<Positioner, Error> {
+        let num = workspace.or_else(|| self.workspaces.iter().find(|ws| ws.focused).map(|ws| ws.num));
+
+        // Relocating a number nobody holds would only open a gap.
+        match num {
+            Some(num) if num > 0 && self.workspaces.iter().any(|ws| ws.num == num) => {
+                Ok(Positioner::at(&self.workspaces, num))
+            }
+            Some(num) => Err(Error::CommandFailed(format!("no workspace numbered {num}"))),
+            None => Err(Error::CommandFailed("no workspace is focused".to_owned())),
+        }
     }
 
     /// The output holding the group of `num`.

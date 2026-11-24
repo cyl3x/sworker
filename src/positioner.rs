@@ -18,6 +18,11 @@ impl Positioner {
     pub(crate) fn new(workspaces: &[Workspace]) -> Self {
         let focused = workspaces.iter().find(|ws| ws.focused).map_or(NUMBERS_PER_GROUP, |ws| ws.num);
 
+        Self::at(workspaces, focused)
+    }
+
+    /// Create a new Positioner at the workspace numbered `focused` instead of the focused one.
+    pub(crate) fn at(workspaces: &[Workspace], focused: i32) -> Self {
         Self {
             group: focused / NUMBERS_PER_GROUP,
             group_highest: workspaces.iter().map(|ws| ws.num / NUMBERS_PER_GROUP).max().unwrap_or(1),

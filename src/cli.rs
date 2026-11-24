@@ -23,6 +23,15 @@ pub enum Cli {
         #[clap(short, long)]
         new: bool,
     },
+    /// Move the focused workspace to the desired position of its group.
+    /// The workspaces in between shift by one position to make room.
+    MoveWorkspace {
+        /// Direction or position to move the workspace to.
+        action: Action,
+        /// Number of the workspace to move instead of the focused one.
+        #[clap(short, long)]
+        workspace: Option<i32>,
+    },
     /// Change focus to the desired group.
     /// Position will be retained.
     FocusGroup {
