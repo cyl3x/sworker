@@ -1,47 +1,28 @@
 {
   description = "Workspace utility and manager for sway";
 
-  inputs = {
-    nixpkgs.url = "nixpkgs/nixos-unstable";
-    flake-parts.url = "github:hercules-ci/flake-parts";
-    flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
-    rust-flake.url = "github:juspay/rust-flake";
-    rust-flake.inputs.nixpkgs.follows = "nixpkgs";
-  };
+  inputs.nixpkgs.url = "nixpkgs/nixos-unstable";
 
-  outputs = inputs@{ flake-parts, ... }:
-    flake-parts.lib.mkFlake { inherit inputs; } {
-      imports = [
-        inputs.flake-parts.flakeModules.easyOverlay
-        inputs.rust-flake.flakeModules.default
-        inputs.rust-flake.flakeModules.nixpkgs
-      ];
-
+  outputs = { self, nixpkgs }:
+    let
       systems = [ "aarch64-linux" "x86_64-linux" ];
+      forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
+    in
+    {
+      overlays.default = final: prev: { sworker = final.callPackage ./package.nix { }; };
 
-      perSystem = { config, self', inputs', pkgs, system, ... }: {
-        rust-project = {
-          crates.sworker.crane.args = {
-            CARGO_BUILD_TARGET = "x86_64-unknown-linux-musl";
-            CARGO_BUILD_RUSTFLAGS = "-C target-feature=+crt-static";
-          };
-          src = pkgs.lib.cleanSourceWith {
-            src = ./.;
-            filter = config.rust-project.crane-lib.filterCargoSources;
-          };
-        };
+      packages = forAllSystems (pkgs: {
+        sworker = pkgs.callPackage ./package.nix { };
+        default = self.packages.${pkgs.stdenv.hostPlatform.system}.sworker;
+        static = pkgs.pkgsStatic.callPackage ./package.nix { };
+      });
 
-        overlayAttrs = rec {
-          inherit (self'.packages) sworker;
-          default = sworker;
-        };
-
-        packages.default = self'.packages.sworker;
-
-        devShells.default = pkgs.mkShell {
-          inputsFrom = [ self'.devShells.rust ];
+      devShells = forAllSystems (pkgs: {
+        default = pkgs.mkShell {
+          inputsFrom = [ self.packages.${pkgs.stdenv.hostPlatform.system}.sworker ];
+          packages = with pkgs; [ clippy rustfmt rust-analyzer ];
           RUST_BACKTRACE = "full";
         };
-      };
+      });
     };
 }
